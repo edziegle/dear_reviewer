@@ -79,16 +79,49 @@ export class LocalViewedFiles implements ViewedFiles {
   }
 }
 
+/** How long after GitHub takes a mark its answer may leave the mark out. */
+const MARK_SHOWN_WITHIN_MS = 60_000;
+
+/** A mark the Reviewer made, laid over GitHub's answer until it shows it. */
+interface Mark {
+  viewed: boolean;
+  /** When GitHub took the mark; unset while the mark is on its way. */
+  takenAt?: number;
+}
+
 /**
  * GitHub's own viewed-file state for a pull request, so it matches github.com
  * and follows the Reviewer to other machines.
+ *
+ * GitHub can be slow to take a mark and slower to show it, so the Reviewer's
+ * own marks count from the moment they're made, until GitHub's answer shows
+ * them or a minute after GitHub took them, whichever comes first. After that
+ * GitHub's answer wins, so a change made elsewhere isn't hidden for long.
  */
 export class GitHubViewedFiles implements ViewedFiles {
-  constructor(private readonly github: GitHubClient) {}
+  /** The Reviewer's marks, by pull request and then by path. */
+  private readonly marks = new Map<string, Map<string, Mark>>();
+
+  constructor(
+    private readonly github: Pick<
+      GitHubClient,
+      "pullRequestFiles" | "setFilesViewed"
+    >,
+    private readonly now: () => number = Date.now
+  ) {}
 
   async viewed(change: Change): Promise<ReadonlySet<string>> {
     const { files } = await this.files(change);
-    return new Set(files.filter((f) => f.viewed).map((f) => f.path));
+    const viewed = new Set(files.filter((f) => f.viewed).map((f) => f.path));
+    const marks = this.marks.get(this.key(change));
+    if (!marks) return viewed;
+    for (const [path, mark] of marks) {
+      if (this.settled(mark, viewed.has(path))) marks.delete(path);
+      else if (mark.viewed) viewed.add(path);
+      else viewed.delete(path);
+    }
+    if (marks.size === 0) this.marks.delete(this.key(change));
+    return viewed;
   }
 
   async setViewed(
@@ -96,20 +129,52 @@ export class GitHubViewedFiles implements ViewedFiles {
     paths: string[],
     viewed: boolean
   ): Promise<void> {
-    const { id } = await this.files(change);
-    await this.github.setFilesViewed(id, paths, viewed);
+    const key = this.key(change);
+    const marks = this.marks.get(key) ?? new Map<string, Mark>();
+    this.marks.set(key, marks);
+    const made = paths.map((path) => {
+      const mark: Mark = { viewed };
+      marks.set(path, mark);
+      return [path, mark] as const;
+    });
+    // Only marks no later mark of the same file has replaced.
+    const ours = () => made.filter(([path, mark]) => marks.get(path) === mark);
+    try {
+      const { id } = await this.files(change);
+      await this.github.setFilesViewed(id, paths, viewed);
+    } catch (error) {
+      for (const [path] of ours()) marks.delete(path);
+      throw error;
+    }
+    const takenAt = this.now();
+    for (const [, mark] of ours()) mark.takenAt = takenAt;
   }
 
   /** Viewed state stays on GitHub, where it outlives the Change. */
   async forget(): Promise<void> {}
 
-  private files(change: Change) {
-    const pullRequest: PullRequestRef | undefined = change.pullRequest;
-    if (!pullRequest) throw new Error("Not a pull request's Change");
-    return this.github.pullRequestFiles(
-      pullRequest.repository,
-      pullRequest.number
+  /** Whether GitHub's answer should win over a mark again. */
+  private settled(mark: Mark, shownViewed: boolean): boolean {
+    if (mark.takenAt === undefined) return false;
+    return (
+      shownViewed === mark.viewed ||
+      this.now() - mark.takenAt >= MARK_SHOWN_WITHIN_MS
     );
+  }
+
+  private key(change: Change): string {
+    const { repository, number } = this.pullRequest(change);
+    return `${repository}#${number}`;
+  }
+
+  private files(change: Change) {
+    const { repository, number } = this.pullRequest(change);
+    return this.github.pullRequestFiles(repository, number);
+  }
+
+  private pullRequest(change: Change): PullRequestRef {
+    if (!change.pullRequest) throw new Error("Not a pull request's Change");
+    return change.pullRequest;
   }
 }
 

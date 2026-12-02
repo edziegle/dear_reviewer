@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.1](https://github.com/edziegle/dear_reviewer/compare/v0.11.0...v0.11.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** wait a week for every dependency, and bring them up to date ([#241](https://github.com/edziegle/dear_reviewer/issues/241)) ([56d75a0](https://github.com/edziegle/dear_reviewer/commit/56d75a02c157c0ee175ae662949687bca2e9e2fe))
+* **viewed-files:** count the Reviewer's own marks on a pull request until GitHub shows them ([#244](https://github.com/edziegle/dear_reviewer/issues/244)) ([fffc889](https://github.com/edziegle/dear_reviewer/commit/fffc88997db441ca0d41ca1ba004d8d7d2ff6a20)), closes [#228](https://github.com/edziegle/dear_reviewer/issues/228)
+
 ## [0.11.0](https://github.com/edziegle/dear_reviewer/compare/v0.10.0...v0.11.0) (2026-10-29)
 
 

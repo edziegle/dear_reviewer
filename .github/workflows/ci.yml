@@ -29,6 +29,10 @@ jobs:
           install_args: node
       - run: mise run deps
       - run: mise run package
+      # The release jobs' installs, so a lockfile they can't install from fails
+      # its own pull request, not the release.
+      - run: mise run deps-vsce
+      - run: mise run deps-ovsx
 
   lint-docs:
     runs-on: ubuntu-latest
@@ -60,6 +64,28 @@ jobs:
         env:
           FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
           TO: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # Reports only: nothing gates on this job. Most advisories are in dev
+  # tooling with no fixed release yet.
+  audit-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@8418fedb1110381a0d3ba51a7a415d7c1b884550 # v5.2.2
+        with:
+          install_args: node
+      - run: mise run audit-deps
+
+  check-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@8418fedb1110381a0d3ba51a7a415d7c1b884550 # v5.2.2
+        with:
+          install_args: pinact
+      - run: mise run check-pins
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   # Docs-only changes skip the tests; a workflow-level paths-ignore would skip
   # lint-docs too.

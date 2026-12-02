@@ -57,3 +57,6 @@ VSX
 RPC
 swimlanes?
 Entra
+[Cc]ooldowns?
+[Ll]ockfiles?
+commitlint

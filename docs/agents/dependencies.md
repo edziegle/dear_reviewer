@@ -4,7 +4,7 @@
 
 `mise run check`: the package, the docs lint, and every test, as CI runs them. The integration tests need a display, so in the sandbox run `xvfb-run -a mise run check`.
 
-`mise run audit-deps` lists the advisories in each npm lockfile. It reports only, in CI too, and isn't part of the gate.
+`mise run audit-deps` lists the advisories in each npm lockfile. It reports only, and isn't part of the gate: in CI, advisories show as a warning on the run, not a failed check.
 
 ## Cooldown
 

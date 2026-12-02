@@ -65,8 +65,8 @@ jobs:
           FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
           TO: ${{ github.event.pull_request.head.sha || github.sha }}
 
-  # Reports only: nothing gates on this job. Most advisories are in dev
-  # tooling with no fixed release yet.
+  # Reports only: an advisory is a warning on the run, not a failed check. Most
+  # are in dev tooling with no fixed release yet.
   audit-deps:
     runs-on: ubuntu-latest
     steps:
@@ -74,7 +74,7 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: node
-      - run: mise run audit-deps
+      - run: mise run audit-deps || echo "::warning title=npm audit::Known advisories in the npm lockfiles; this job's log lists them"
 
   check-pins:
     runs-on: ubuntu-latest

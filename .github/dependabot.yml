@@ -1,6 +1,7 @@
 # Version updates wait 7 days after a release, so a compromised one is more
-# likely found and pulled first; npm's min-release-age in each .npmrc does the
-# same for npm install. Security updates don't wait.
+# likely found and pulled first. npm's min-release-age in each .npmrc,
+# minimum_release_age in mise.toml and min_age in .pinact.yaml do the same for
+# updates made by hand (docs/agents/dependencies.md). Security updates don't wait.
 version: 2
 updates:
   - package-ecosystem: github-actions

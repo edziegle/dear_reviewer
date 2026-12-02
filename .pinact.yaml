@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/pinact/refs/heads/main/json-schema/pinact.json
+# pinact run -u takes only releases at least 7 days old, as Dependabot's
+# cooldown in .github/dependabot.yml waits.
+version: 3
+min_age:
+  value: 7

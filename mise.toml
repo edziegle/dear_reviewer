@@ -1,6 +1,12 @@
+# Tools resolve only versions released at least 7 days ago, as npm's
+# min-release-age, .pinact.yaml and Dependabot's cooldown wait.
+[settings]
+minimum_release_age = "7d"
+
 [tools]
 node = "24"
 vale = "3.24.0"
+pinact = "5.0.2"
 
 # The tests' VSCodium, pinned at engines.vscode's floor: raise both together.
 # Kept out of /Applications, so the tests and your own VSCodium don't share an
@@ -106,6 +112,33 @@ run = [
 description = "Run the unit tests, then the integration tests in VSCodium"
 depends = ["test-unit"]
 run = [{ task = "test-integration" }]
+
+# What CI checks, in one run. The integration tests need a display, so in the
+# sandbox run it as `xvfb-run -a mise run check`.
+[tasks.check]
+description = "Package the extension, lint the docs, and run every test"
+run = [{ task = "package" }, { task = "lint-docs" }, { task = "test" }]
+
+# Reports only: npm audit exits nonzero on any advisory, and most come from
+# dev tooling with no fixed release yet. Every directory is audited, even
+# after one fails.
+[tasks.audit-deps]
+description = "List the known advisories in each npm lockfile"
+run = """
+status=0
+for dir in . extension tools/vsce tools/ovsx; do
+  echo "== $dir"
+  npm audit --prefix "$dir" || status=1
+done
+exit $status
+"""
+
+# Also checks each version comment against its SHA through the GitHub API,
+# since a comment written by hand needn't name the version it pins. CI gives
+# pinact GITHUB_TOKEN, so it isn't rate-limited.
+[tasks.check-pins]
+description = "Check that every action is pinned to a commit SHA its comment names"
+run = "pinact run --check --verify-comment"
 
 [tasks.lint-docs]
 description = "Check prose with Vale; warnings and errors fail, suggestions are advice"

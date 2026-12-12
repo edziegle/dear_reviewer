@@ -5,7 +5,7 @@ minimum_release_age = "7d"
 
 [tools]
 node = "24"
-vale = "3.24.0"
+vale = "3.30.0"
 pinact = "5.0.2"
 
 # The tests' VSCodium, pinned at engines.vscode's floor: raise both together.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/edziegle/dear_reviewer/compare/v0.11.1...v0.11.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** bring dependencies up to date within their ranges ([db76929](https://github.com/edziegle/dear_reviewer/commit/db7692945440ffccda21a23fe3a4686b71c62c7b))
+
 ## [0.11.1](https://github.com/edziegle/dear_reviewer/compare/v0.11.0...v0.11.1) (2026-12-02)
 
 

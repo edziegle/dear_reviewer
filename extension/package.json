@@ -329,6 +329,11 @@
         "category": "Dear Reviewer"
       },
       {
+        "command": "dearReviewer.viewPullRequestOnGitHub",
+        "title": "View on GitHub",
+        "category": "Dear Reviewer"
+      },
+      {
         "command": "dearReviewer.discardReview",
         "title": "Discard Pending Comments…",
         "category": "Dear Reviewer"
@@ -736,6 +741,10 @@
           "when": "dearReviewer.hasOpenChange && dearReviewer.frontIsPullRequest"
         },
         {
+          "command": "dearReviewer.viewPullRequestOnGitHub",
+          "when": "false"
+        },
+        {
           "command": "dearReviewer.writeBrief",
           "when": "dearReviewer.hasOpenChange && !dearReviewer.frontIsPullRequest && dearReviewer.frontHasComments"
         },
@@ -798,6 +807,13 @@
         {
           "command": "dearReviewer.showChangesSinceLastReview",
           "when": "dearReviewer.hasOpenChange"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "dearReviewer.viewPullRequestOnGitHub",
+          "when": "webviewId == 'dearReviewer.dashboard' && webviewSection == 'pullRequest'",
+          "group": "navigation"
         }
       ],
       "editor/title": [
@@ -1152,7 +1168,7 @@
           {
             "id": "open",
             "title": "Open a Change from the Dashboard",
-            "description": "Click a pull request in the Dashboard, or choose Open Pull Request or Branch… in the palette. It opens as a Change in the review window, with its overview alone: what the Change is, where you stand on it, and the Assistant's short take, with where to start reading.\n[Show the Dashboard](command:dearReviewer.showDashboard)",
+            "description": "Click a pull request in the Dashboard, or choose Open Pull Request or Branch… in the palette. It opens as a Change in the review window, with its overview alone: what the Change is, where you stand on it, and the Assistant's short take, with where to start reading. To see a pull request on GitHub instead, right-click it in the Dashboard and choose View on GitHub, or use the GitHub link beside it.\n[Show the Dashboard](command:dearReviewer.showDashboard)",
             "media": {
               "image": {
                 "dark": "media/walkthrough/open-dark.png",

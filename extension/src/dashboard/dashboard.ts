@@ -33,6 +33,7 @@ import {
   type Waiting,
 } from "./dashboardState";
 import type { IgnoredPullRequests } from "./ignored";
+import { pullRequestRowContext } from "./rowMenu";
 import {
   DashboardView,
   type DashboardAction,
@@ -139,6 +140,12 @@ export class Dashboard implements vscode.Disposable {
     if (!this.view.visible) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.update(), 50);
+  }
+
+  /** The URL of the pull request whose row has the id, among the rows the Dashboard sent last. */
+  pullRequestUrl(id: string): string | undefined {
+    const node = this.targets.nodes.get(id);
+    return node?.kind === "pullRequest" ? node.pullRequest.url : undefined;
   }
 
   /** The view, for the tests. */
@@ -479,6 +486,7 @@ export class Dashboard implements vscode.Disposable {
       name: pullRequestName(pr),
       author: pr.author.login,
       ...(pr.updateType && { update: pr.updateType }),
+      menu: pullRequestRowContext(id),
       ...(avatar && { avatar }),
       ...(waited !== undefined && { waited }),
       size: pr.size,
@@ -517,6 +525,13 @@ export class Dashboard implements vscode.Disposable {
       const thisUpdate = ++this.latest;
       void this.build(this.lastContents, false).then((built) =>
         this.send(built, thisUpdate)
+      );
+      return;
+    }
+    if (action.type === "viewOnGitHub") {
+      void vscode.commands.executeCommand(
+        "dearReviewer.viewPullRequestOnGitHub",
+        pullRequestRowContext(action.id)
       );
       return;
     }

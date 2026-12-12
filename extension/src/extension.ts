@@ -83,6 +83,7 @@ import { FormattingMarks, FormattingWorker } from "./formattingMarks";
 import { useFormattingMarks } from "./skimOnly";
 import { Dashboard } from "./dashboard/dashboard";
 import { IgnoredPullRequests } from "./dashboard/ignored";
+import { rowOfMenuContext, webPage } from "./dashboard/rowMenu";
 import type { FromDashboard } from "./dashboard/view";
 import { WindowRequests, type WindowAction } from "./windowRequests";
 
@@ -1584,6 +1585,23 @@ export function activate(context: vscode.ExtensionContext) {
         if (!url || !/^https?:\/\//i.test(url)) {
           void reportProblem(
             `${changeName(change)} hasn't loaded from GitHub yet. Try again once its overview has.`
+          );
+          return;
+        }
+        await openLink(vscode.Uri.parse(url, true));
+      }
+    ),
+    vscode.commands.registerCommand(
+      "dearReviewer.viewPullRequestOnGitHub",
+      async (rowContext?: unknown) => {
+        const id = rowOfMenuContext(rowContext);
+        const listed = id !== undefined && dashboard.pullRequestUrl(id);
+        const url = listed ? webPage(listed) : undefined;
+        if (!url) {
+          void reportProblem(
+            listed
+              ? "That pull request has no web page to open."
+              : "That pull request is no longer in the Dashboard. It may have merged, closed or left your lists."
           );
           return;
         }

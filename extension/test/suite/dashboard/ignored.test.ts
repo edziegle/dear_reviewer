@@ -86,6 +86,10 @@ describe("Dashboard: ignoring a pull request waiting on the Reviewer", () => {
   it("takes it out of Waiting on you, its count and its oldest figure, and lists it as ignored with the wait it had, without asking GitHub", async () => {
     await eventually(async () => {
       const d = await renderedDashboard();
+      assert.deepStrictEqual(waitingNames(d), [
+        "acme/ignore #51",
+        "acme/ignore #52",
+      ]);
       assert.strictEqual(d.facts, "2 waiting on you · oldest 6 days");
       assert.deepStrictEqual(ignoredNames(d), []);
     });

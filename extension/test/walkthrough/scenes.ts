@@ -9,6 +9,7 @@ import type * as vscode from "vscode";
 import { AssistantView } from "../../src/assistant/panel";
 import { flowOffers, shownFlow, type FlowGraph } from "../../src/codeFlow";
 import { CodeFlowPanel } from "../../src/codeFlowPanel";
+import { pullRequestRowContext } from "../../src/dashboard/rowMenu";
 import { DashboardView, type DashboardState } from "../../src/dashboard/view";
 import { byFile, countText, type Listed } from "../../src/findingsList";
 import { FindingsView } from "../../src/findingsView";
@@ -288,6 +289,7 @@ export const scenes: Scene[] = [
         waiting: [
           {
             id: "acme/infra#1203",
+            menu: pullRequestRowContext("acme/infra#1203"),
             title: "Bump terraform-aws-modules/vpc to 5.8",
             name: "acme/infra #1203",
             author: "renovate[bot]",
@@ -298,6 +300,7 @@ export const scenes: Scene[] = [
           },
           {
             id: "acme/api#490",
+            menu: pullRequestRowContext("acme/api#490"),
             title:
               "Add per-tenant rate limits to the ingest API and the billing exporter",
             name: "acme/api #490",

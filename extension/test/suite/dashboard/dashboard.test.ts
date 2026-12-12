@@ -245,7 +245,7 @@ describe("Dashboard", () => {
       const dashboard = await renderedDashboard();
       assert.strictEqual(dashboard.facts, "2 waiting on you · oldest 6 days");
       assert.deepStrictEqual(
-        dashboard.waiting?.map(({ avatar, ...row }) => {
+        dashboard.waiting?.map(({ avatar, menu: _menu, ...row }) => {
           assert.ok(
             avatar?.startsWith("https://"),
             `an avatar for ${row.author}: ${avatar}`
@@ -296,6 +296,11 @@ describe("Dashboard", () => {
           author: "reviewer",
           size: { files: 1, additions: 12, deletions: 3 },
           notes: ["merge conflicts"],
+          menu: {
+            webviewSection: "pullRequest",
+            pullRequestId: "pull request acme/api#40",
+            preventDefaultContextMenuItems: true,
+          },
         },
       ]);
       assert.deepStrictEqual(

@@ -19,6 +19,7 @@ import {
 } from "../markdownPanel";
 import type { ReviewStanding } from "../timeline/panel";
 import type { NextStep } from "./dashboardState";
+import type { PullRequestRowContext } from "./rowMenu";
 
 /** A Change open in the review window. */
 export interface DashboardChange {
@@ -59,6 +60,8 @@ export interface DashboardPullRequest {
    * other pull request.
    */
   update?: UpdateType;
+  /** The row's `data-vscode-context`, which offers its menu: View on GitHub. */
+  menu: PullRequestRowContext;
 }
 
 /** A local branch ahead of main. */
@@ -124,7 +127,8 @@ export type FromDashboard =
   | { type: "open"; id: string }
   | { type: "ignore"; id: string }
   | { type: "restore"; id: string }
-  | { type: "fix"; id: string };
+  | { type: "fix"; id: string }
+  | { type: "viewOnGitHub"; id: string };
 
 /** What the Reviewer does in the Dashboard. */
 export type DashboardAction = Exclude<FromDashboard, Handshake>;
@@ -217,7 +221,8 @@ export class DashboardView implements vscode.WebviewViewProvider {
         message.type === "open" ||
         message.type === "ignore" ||
         message.type === "restore" ||
-        message.type === "fix") &&
+        message.type === "fix" ||
+        message.type === "viewOnGitHub") &&
       typeof message.id === "string"
     )
       this.onAction({ type: message.type, id: message.id });
@@ -307,7 +312,7 @@ ${reviewStyles}
   .problem-line .link, .setup .muted .link { text-decoration: underline; text-underline-offset: 2px; }
   .setup .muted { margin-top: 8px; }
   .more { margin-top: 6px; }
-  .item .actions { flex: none; }
+  .item .actions { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   details.ignored { margin-top: 8px; }
   details.ignored > summary { cursor: pointer; }
   footer { margin-top: 16px; }
@@ -462,6 +467,7 @@ ${reviewStyles}
   function pullRequest(entry, action) {
     const row = el("div", "item pull-request");
     row.setAttribute("role", "listitem");
+    row.setAttribute("data-vscode-context", JSON.stringify(entry.menu));
     if (entry.waited !== undefined) row.append(avatar(entry));
     const content = el("div", "content");
     const title = el("div");
@@ -473,13 +479,14 @@ ${reviewStyles}
       ...notes(entry.notes)
     );
     row.append(content);
+    const actions = el("div", "actions");
     if (action) {
       const label = action === "ignore" ? "Ignore" : "Restore";
       const title = action === "ignore" ? "Set it aside, so it stops asking for your attention. GitHub isn't told." : entry.update ? "Put it back in Dependency updates" : "Put it back in Waiting on you";
-      const actions = el("div", "actions");
       actions.append(button("link", label, { type: action, id: entry.id }, title, label + " " + entry.name));
-      row.append(actions);
     }
+    actions.append(button("link", "GitHub", { type: "viewOnGitHub", id: entry.id }, "View it on GitHub, without opening it as a Change", "View " + entry.name + " on GitHub"));
+    row.append(actions);
     return row;
   }
   // Built from a list's map, which also passes the index, so none is passed on as the action.

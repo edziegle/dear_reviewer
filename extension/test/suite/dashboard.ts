@@ -35,6 +35,12 @@ export interface DashboardPullRequest {
   notes: string[];
   /** A Dependency update's update type; absent on every other pull request. */
   update?: "patch" | "minor" | "major" | "unknown";
+  /** The row's `data-vscode-context`, which offers its menu. */
+  menu: {
+    webviewSection: string;
+    pullRequestId: string;
+    preventDefaultContextMenuItems: boolean;
+  };
 }
 
 export interface DashboardBranch {
@@ -82,7 +88,14 @@ export type DashboardClick =
   | { type: "openRange" }
   | {
       type:
-        "resume" | "finish" | "close" | "open" | "fix" | "ignore" | "restore";
+        | "resume"
+        | "finish"
+        | "close"
+        | "open"
+        | "fix"
+        | "ignore"
+        | "restore"
+        | "viewOnGitHub";
       id: string;
     };
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/edziegle/dear_reviewer/compare/v0.11.1...v0.12.0) (2026-12-13)
+
+
+### Features
+
+* **dashboard:** view a pull request on GitHub from its row ([3dedad9](https://github.com/edziegle/dear_reviewer/commit/3dedad9b68d9624a6702e1263ed77898c91a2be4)), closes [#249](https://github.com/edziegle/dear_reviewer/issues/249)
+
+
+### Bug Fixes
+
+* **deps:** bring dependencies up to date within their ranges ([db76929](https://github.com/edziegle/dear_reviewer/commit/db7692945440ffccda21a23fe3a4686b71c62c7b))
+
 ## [0.11.1](https://github.com/edziegle/dear_reviewer/compare/v0.11.0...v0.11.1) (2026-12-02)
 
 

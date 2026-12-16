@@ -265,9 +265,38 @@ export async function searchedRepositories(): Promise<string[]> {
   return [...found].sort();
 }
 
-/** Adds the folder's GitHub repository to the Inbox, as if picked in the folder picker. */
-export function addRepository(folder: string): Thenable<string | undefined> {
-  return vscode.commands.executeCommand("dearReviewer.addRepository", folder);
+/** Asks Manage Repositories for what the Reviewer would do in its quick pick. */
+function manageRepositories(
+  request:
+    | { stopWatching: string }
+    | { watchAgain: string }
+    | { addFolder: string }
+    | { addRepository: string }
+): Thenable<string | undefined> {
+  return vscode.commands.executeCommand(
+    "dearReviewer.manageRepositories",
+    request
+  );
+}
+
+/** Adds the folder's GitHub repository to the Dashboard, as Add from Folder… does. */
+export function addFromFolder(folder: string): Thenable<string | undefined> {
+  return manageRepositories({ addFolder: folder });
+}
+
+/** Adds a repository by owner/name, as Add by owner/name… does. */
+export function addByName(repository: string): Thenable<string | undefined> {
+  return manageRepositories({ addRepository: repository });
+}
+
+/** Stops watching a repository, as its Stop Watching button does. */
+export function stopWatching(repository: string): Thenable<unknown> {
+  return manageRepositories({ stopWatching: repository });
+}
+
+/** Watches a stopped repository again, as its Watch Again button does. */
+export function watchAgain(repository: string): Thenable<unknown> {
+  return manageRepositories({ watchAgain: repository });
 }
 
 /** Tells Dear Reviewer where the repository is cloned, as if picked in the folder picker. */
@@ -279,13 +308,5 @@ export function locateClone(
     "dearReviewer.locateClone",
     repository,
     folder
-  );
-}
-
-/** Forgets a repository Dear Reviewer remembered from a window or a picker. */
-export function forgetRepository(repository: string): Thenable<unknown> {
-  return vscode.commands.executeCommand(
-    "dearReviewer.forgetRepository",
-    repository
   );
 }

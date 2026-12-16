@@ -3,9 +3,10 @@
 //
 // A repository comes from the Repositories setting, from a folder open in one
 // of the Reviewer's windows whose remote is on GitHub, or from a folder the
-// Reviewer picked. Folders seen in a window, and folders picked, are
-// remembered in the extension's storage, so the review window, which never
-// holds the Reviewer's own folders, knows them too.
+// Reviewer picked or named. Folders seen in a window, and repositories picked,
+// are remembered in the extension's storage, so the review window, which
+// never holds the Reviewer's own folders, knows them too. The Reviewer can
+// stop watching any of them, which is remembered there as well.
 
 import * as fs from "fs";
 import * as path from "path";
@@ -17,6 +18,23 @@ import {
   isRepositoryName,
   namesRepository,
 } from "./repositoryNames";
+import {
+  activeClone,
+  emptyStore,
+  isStopped,
+  KnownRepository,
+  knownRepositories,
+  OpenFolder,
+  parseStore,
+  remember,
+  same,
+  serializeStore,
+  Sightings,
+  stopWatching,
+  Store,
+  watchAgain,
+  watchedRepositories,
+} from "./repositoryStore";
 
 /** A GitHub repository and its clone on this machine. */
 export interface LocalClone {
@@ -31,15 +49,6 @@ export interface UserSettings {
   apiUrl(): string;
   /** `dearReviewer.localClones`, with `~` expanded. */
   localClones(): Record<string, string>;
-}
-
-/** A folder open in this window: its clone, and the GitHub repositories its remotes name. */
-interface OpenFolder {
-  clone: string;
-  /** The repository the folder adds to the Inbox. */
-  repository?: string;
-  /** Every repository its remotes name, for finding a pull request's clone. */
-  named: string[];
 }
 
 export class Repositories {
@@ -77,42 +86,44 @@ export class Repositories {
       );
       const before = signature(this.openHere);
       this.openHere = found.filter((f): f is OpenFolder => !!f);
-      let changed = signature(this.openHere) !== before;
+      const opened = signature(this.openHere) !== before;
+      let store = this.read();
+      let remembered = false;
       for (const folder of this.openHere) {
         const repository = folder.repository;
         if (!repository) continue;
-        const remembered = this.remembered();
-        const known = remembered.find((r) => same(r.repository, repository));
+        const known = store.remembered.find((r) =>
+          same(r.repository, repository)
+        );
         if (known?.clone === folder.clone) continue;
-        this.write([
-          ...remembered.filter((r) => !same(r.repository, repository)),
-          { repository, clone: folder.clone },
-        ]);
-        changed = true;
+        store = remember(store, { repository, clone: folder.clone });
+        remembered = true;
       }
-      if (changed) this.changed.fire();
+      if (remembered) this.write(store);
+      if (opened || remembered) this.changed.fire();
     });
     this.scanning = scan.catch(() => undefined);
     return this.scanning;
   }
 
-  /** The Inbox's repositories: the setting's, this window's folders', and the remembered ones. */
+  /** The Dashboard's repositories: the setting's, this window's folders', and the remembered ones, less the stopped. */
   async inboxRepositories(): Promise<string[]> {
     await this.scanning;
-    const all = [
-      ...this.listed(),
-      ...this.openHere.flatMap((f) => (f.repository ? [f.repository] : [])),
-      ...this.remembered().map((r) => r.repository),
-    ];
-    const result: string[] = [];
-    for (const name of all) {
-      if (isRepositoryName(name) && !result.some((r) => same(r, name)))
-        result.push(name);
-    }
-    return result;
+    return watchedRepositories(this.sightings(), this.read());
   }
 
-  /** The clones of the Inbox's repositories, one entry per clone. */
+  /** Whether the Reviewer stopped watching a repository that would otherwise feed the Dashboard. */
+  async anyStopped(): Promise<boolean> {
+    return (await this.known()).some((k) => k.stopped);
+  }
+
+  /** Every repository with a source, watched or stopped, with its sources and clone. */
+  async known(): Promise<KnownRepository[]> {
+    await this.scanning;
+    return knownRepositories(this.sightings(), this.read(), fs.existsSync);
+  }
+
+  /** The clones of the Dashboard's repositories, one entry per clone. */
   async inboxClones(): Promise<LocalClone[]> {
     const found = new Map<string, LocalClone>();
     for (const repository of await this.inboxRepositories()) {
@@ -124,21 +135,19 @@ export class Repositories {
   }
 
   /**
-   * Where the repository is cloned: the Local Clones setting, else a folder
-   * open in this window, else a clone remembered from another window or
-   * picked by the Reviewer.
+   * Where the repository is cloned, whether or not it is watched: the Local
+   * Clones setting, else a folder open in this window, else a clone
+   * remembered from another window or picked by the Reviewer.
    */
   async cloneOf(repository: string): Promise<string | undefined> {
     await this.scanning;
-    for (const [name, clone] of Object.entries(this.user.localClones())) {
-      if (same(name, repository) && clone) return clone;
-    }
-    const open = this.openHere.find((f) =>
-      f.named.some((n) => same(n, repository))
+    const clone = activeClone(
+      repository,
+      this.sightings(),
+      this.read(),
+      fs.existsSync
     );
-    if (open) return open.clone;
-    const known = this.remembered().find((r) => same(r.repository, repository));
-    if (known && fs.existsSync(known.clone)) return known.clone;
+    if (clone && (clone.fromLocalClones || !clone.missing)) return clone.path;
   }
 
   /**
@@ -162,13 +171,13 @@ export class Repositories {
       return { problem: `${clone} isn't the top folder of a git repository.` };
     if (!urls.some((url) => namesRepository(url, repository)))
       return { problem: `No remote of ${clone} points at ${repository}.` };
-    this.remember({ repository, clone });
+    this.update((store) => remember(store, { repository, clone }));
     return { clone };
   }
 
   /**
-   * Remembers a folder the Reviewer picked as the clone of the GitHub
-   * repository its remotes name, and gives that repository.
+   * Watches the GitHub repository a folder the Reviewer picked is a clone
+   * of, remembering the folder as its clone, and gives that repository.
    */
   async rememberFolder(
     folder: string
@@ -183,41 +192,43 @@ export class Repositories {
       return {
         problem: `No remote of ${clone} is on ${gitHubHost(this.user.apiUrl())}.`,
       };
-    this.remember({ repository: found.repository, clone });
-    return { repository: found.repository };
+    const repository = found.repository;
+    this.update((store) =>
+      watchAgain(remember(store, { repository, clone }), repository)
+    );
+    return { repository };
   }
 
-  /** Forgets the remembered clone of the repository. */
-  forget(repository: string): void {
-    const remembered = this.remembered();
-    const kept = remembered.filter((r) => !same(r.repository, repository));
-    if (kept.length !== remembered.length) this.write(kept);
-    this.changed.fire();
-  }
-
-  /** The repositories and clones remembered from the Reviewer's windows and pickers. */
-  remembered(): LocalClone[] {
-    let entries: unknown;
-    try {
-      entries = JSON.parse(fs.readFileSync(this.file, "utf8"));
-    } catch {
-      return [];
-    }
-    if (!Array.isArray(entries)) return [];
-    return entries.filter(
-      (e): e is LocalClone =>
-        typeof e?.repository === "string" &&
-        typeof e?.clone === "string" &&
-        isRepositoryName(e.repository) &&
-        path.isAbsolute(e.clone)
+  /** Watches a repository by name, without a clone, unless one is known. */
+  addByName(repository: string): void {
+    this.update((store) =>
+      watchAgain(remember(store, { repository }), repository)
     );
   }
 
-  /** Whether the repository's clone in this window is one of its open folders. */
-  isOpenHere(repository: string): boolean {
-    return this.openHere.some(
-      (f) => f.repository && same(f.repository, repository)
+  /** Leaves the repository out of the Dashboard, whatever its source, until watched again. */
+  stopWatching(repository: string): void {
+    this.update((store) => stopWatching(store, repository));
+  }
+
+  watchAgain(repository: string): void {
+    this.update((store) => watchAgain(store, repository));
+  }
+
+  /** The remembered clones of the watched repositories, for Open Change. */
+  rememberedClones(): LocalClone[] {
+    const store = this.read();
+    return store.remembered.flatMap(({ repository, clone }) =>
+      clone && !isStopped(store, repository) ? [{ repository, clone }] : []
     );
+  }
+
+  private sightings(): Sightings {
+    return {
+      listed: this.listed(),
+      open: this.openHere,
+      localClones: this.user.localClones(),
+    };
   }
 
   /** Folders in the extension's storage: Change worktrees and the review window's home. */
@@ -227,18 +238,23 @@ export class Repositories {
     return real === storage || real.startsWith(storage + path.sep);
   }
 
-  private remember(entry: LocalClone): void {
-    this.write([
-      ...this.remembered().filter((r) => !same(r.repository, entry.repository)),
-      entry,
-    ]);
+  private read(): Store {
+    try {
+      return parseStore(fs.readFileSync(this.file, "utf8"));
+    } catch {
+      return emptyStore;
+    }
+  }
+
+  private update(change: (store: Store) => Store): void {
+    this.write(change(this.read()));
     this.changed.fire();
   }
 
-  private write(entries: LocalClone[]): void {
+  private write(store: Store): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const temp = `${this.file}.${process.pid}`;
-    fs.writeFileSync(temp, JSON.stringify(entries, null, 2));
+    fs.writeFileSync(temp, serializeStore(store));
     fs.renameSync(temp, this.file);
   }
 }
@@ -305,11 +321,6 @@ async function remotesOf(
 
 function signature(folders: OpenFolder[]): string {
   return JSON.stringify(folders.map((f) => [f.clone, f.repository, f.named]));
-}
-
-/** GitHub matches owner/name without regard to case. */
-function same(a: string, b: string): boolean {
-  return a.toLowerCase() === b.toLowerCase();
 }
 
 function realpath(p: string): string {

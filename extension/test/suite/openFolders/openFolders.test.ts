@@ -13,7 +13,10 @@ import {
   searchedRepositories,
   serveGitHub,
   setToken,
+  stopWatching,
+  watchAgain,
 } from "../github";
+import { renderedDashboard, showDashboard } from "../dashboard";
 import {
   closeChange,
   eventually,
@@ -182,6 +185,55 @@ describe("Repositories of the folders open in VSCodium", () => {
     }
   });
 
+  it("stops watching an open folder's repository, through folder changes, until watched again", async () => {
+    await stopWatching(pr.repository);
+    await removeFolder(other);
+    await addFolder(other);
+
+    assert.deepStrictEqual(await showInbox(), []);
+    await showDashboard();
+    await eventually(async () =>
+      assert.deepStrictEqual((await renderedDashboard()).setup, {
+        text: "You've stopped watching every repository, so the Dashboard has no pull requests to list.",
+        actions: [
+          { id: "manageRepositories", label: "Manage Repositories…" },
+          { id: "openFolder", label: "Open Folder…" },
+        ],
+      })
+    );
+
+    await watchAgain(pr.repository);
+
+    await showInbox();
+    assert.deepStrictEqual(await searchedRepositories(), ["acme/api"]);
+  });
+
+  it("stops watching a repository of the Repositories setting, leaving the setting alone", async () => {
+    const config = vscode.workspace.getConfiguration("dearReviewer");
+    await config.update(
+      "repositories",
+      ["acme/web"],
+      vscode.ConfigurationTarget.Workspace
+    );
+    try {
+      await stopWatching("acme/web");
+
+      await showInbox();
+      assert.deepStrictEqual(await searchedRepositories(), ["acme/api"]);
+      assert.deepStrictEqual(
+        config.inspect<string[]>("repositories")?.workspaceValue,
+        ["acme/web"]
+      );
+    } finally {
+      await watchAgain("acme/web");
+      await config.update(
+        "repositories",
+        undefined,
+        vscode.ConfigurationTarget.Workspace
+      );
+    }
+  });
+
   it("remembers the repository and its clone after the folder is closed", async () => {
     await removeFolder(other);
     await removeFolder(pr.clone);
@@ -195,6 +247,8 @@ describe("Repositories of the folders open in VSCodium", () => {
       number: pr.number,
       otherRepository: other,
     });
+    // The next window, a reload away, finds it stopped.
+    await stopWatching(pr.repository);
   });
 });
 

@@ -1,9 +1,10 @@
 import * as assert from "assert";
+import * as fs from "fs";
 import * as vscode from "vscode";
 import {
-  addRepository,
+  addByName,
+  addFromFolder,
   configure,
-  forgetRepository,
   inbox,
   inboxEntry,
   locateClone,
@@ -13,6 +14,8 @@ import {
   searchedRepositories,
   serveGitHub,
   setToken,
+  stopWatching,
+  watchAgain,
 } from "../../github";
 import {
   closeChange,
@@ -44,11 +47,23 @@ describe("Repositories remembered from other windows", () => {
     return inbox();
   }
 
-  /** Opens the pull request from the Inbox, and gives the folders it added. */
-  async function openThePullRequest() {
+  /** Opens the pull request from the Inbox, or the entry given, and gives the folders it added. */
+  async function openThePullRequest(entry?: ReturnType<typeof inboxEntry>) {
     const before = workspaceFolders();
-    await openFromInbox(inboxEntry(await showInbox(), "Restructure pkg"));
+    await openFromInbox(
+      entry ?? inboxEntry(await showInbox(), "Restructure pkg")
+    );
     return foldersAddedSince(before);
+  }
+
+  /** What the Inbox asked GitHub, apart from what saved conversations and viewed files ask. */
+  async function inboxRequests() {
+    return (await requestsToGitHub()).filter(
+      (r) =>
+        !/\bquery (PullRequestState|PullRequestFiles)\b/.test(
+          String((r.body as { query?: string })?.query)
+        )
+    );
   }
 
   async function closeThePullRequest(added: { path: string }[]) {
@@ -70,8 +85,14 @@ describe("Repositories remembered from other windows", () => {
     await setToken(viewer.token);
   });
 
-  after(async () => {
-    await forgetRepository(handoff.repository);
+  it("keeps a repository stopped in another window stopped, until watched again", async () => {
+    assert.deepStrictEqual(await showInbox(), []);
+    assert.deepStrictEqual(await inboxRequests(), []);
+
+    await watchAgain(handoff.repository);
+
+    await showInbox();
+    assert.deepStrictEqual(await searchedRepositories(), ["acme/api"]);
   });
 
   it("lists them in the Inbox, with no settings", async () => {
@@ -95,26 +116,35 @@ describe("Repositories remembered from other windows", () => {
     await closeThePullRequest(added);
   });
 
-  it("forgets a repository when the Reviewer asks", async () => {
-    await forgetRepository(handoff.repository);
+  it("stops watching a repository when the Reviewer asks", async () => {
+    await stopWatching(handoff.repository);
 
     assert.deepStrictEqual(await showInbox(), []);
     // Refreshing also asks for the state of pull requests with a saved
     // conversation, which earlier suites left, and the Change the last test
     // closed can still load its viewed files; the Inbox itself asks nothing.
-    assert.deepStrictEqual(
-      (await requestsToGitHub()).filter(
-        (r) =>
-          !/\bquery (PullRequestState|PullRequestFiles)\b/.test(
-            String((r.body as { query?: string })?.query)
-          )
-      ),
-      []
-    );
+    assert.deepStrictEqual(await inboxRequests(), []);
   });
 
-  it("asks where a clone is, and remembers the folder the Reviewer picks", async () => {
-    await configure({ repositories: [handoff.repository] });
+  it("still opens a pull request of a stopped repository in its clone", async () => {
+    await watchAgain(handoff.repository);
+    const entry = inboxEntry(await showInbox(), "Restructure pkg");
+    await stopWatching(handoff.repository);
+
+    const added = await openThePullRequest(entry);
+
+    assert.strictEqual(added.length, 2, JSON.stringify(workspaceFolders()));
+    await closeThePullRequest(added);
+    await watchAgain(handoff.repository);
+  });
+
+  it("asks where a clone that is gone is, and remembers the folder the Reviewer picks", async () => {
+    const copy = `${handoff.clone}-copy`;
+    fs.rmSync(copy, { recursive: true, force: true });
+    fs.cpSync(handoff.clone, copy, { recursive: true });
+    assert.strictEqual(await locateClone(handoff.repository, copy), copy);
+    fs.rmSync(copy, { recursive: true, force: true });
+
     assert.deepStrictEqual(
       await openThePullRequest(),
       [],
@@ -132,23 +162,37 @@ describe("Repositories remembered from other windows", () => {
   });
 
   it("won't take a folder that isn't a clone of the repository", async () => {
-    await forgetRepository(handoff.repository);
-
     assert.strictEqual(
       await locateClone(handoff.repository, handoff.otherRepository),
       undefined
     );
-
-    assert.deepStrictEqual(await openThePullRequest(), []);
   });
 
-  it("adds the repository of a folder to the Inbox in one action", async () => {
-    await configure({ repositories: [] });
+  it("adds the repository of a folder, watching it again if stopped", async () => {
+    await stopWatching(handoff.repository);
     assert.deepStrictEqual(await showInbox(), []);
 
-    assert.strictEqual(await addRepository(handoff.clone), handoff.repository);
+    assert.strictEqual(await addFromFolder(handoff.clone), handoff.repository);
 
     await showInbox();
     assert.deepStrictEqual(await searchedRepositories(), ["acme/api"]);
+  });
+
+  it("adds a repository by owner/name, without a clone or a setting", async () => {
+    assert.strictEqual(await addByName("acme/web"), "acme/web");
+
+    await showInbox();
+    assert.deepStrictEqual(await searchedRepositories(), [
+      "acme/api",
+      "acme/web",
+    ]);
+    assert.deepStrictEqual(
+      vscode.workspace
+        .getConfiguration("dearReviewer")
+        .inspect<string[]>("repositories")?.globalValue,
+      [],
+      "the Repositories setting is left alone"
+    );
+    await stopWatching("acme/web");
   });
 });

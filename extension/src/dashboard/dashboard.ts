@@ -640,12 +640,12 @@ const setups: Record<
     ],
   },
   noRepositories: {
-    text: "The Dashboard lists pull requests from the GitHub repositories you have open in your windows. Open a clone of one, or add a clone from elsewhere on this machine.",
+    text: "The Dashboard lists pull requests from the GitHub repositories you have open in your windows. Open a clone of one, or add one from a folder elsewhere or by name.",
     actions: [
       {
-        id: "addRepository",
-        label: "Add Repository…",
-        command: "dearReviewer.addRepository",
+        id: "manageRepositories",
+        label: "Manage Repositories…",
+        command: "dearReviewer.manageRepositories",
       },
       { id: "openFolder", label: "Open Folder…", command: "vscode.openFolder" },
       {
@@ -666,10 +666,21 @@ const setups: Record<
         command: "workbench.trust.manage",
       },
       {
-        id: "addRepository",
-        label: "Add Repository…",
-        command: "dearReviewer.addRepository",
+        id: "manageRepositories",
+        label: "Manage Repositories…",
+        command: "dearReviewer.manageRepositories",
       },
+    ],
+  },
+  allStopped: {
+    text: "You've stopped watching every repository, so the Dashboard has no pull requests to list.",
+    actions: [
+      {
+        id: "manageRepositories",
+        label: "Manage Repositories…",
+        command: "dearReviewer.manageRepositories",
+      },
+      { id: "openFolder", label: "Open Folder…", command: "vscode.openFolder" },
     ],
   },
 };

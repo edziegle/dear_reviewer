@@ -67,6 +67,8 @@ export class InboxTree implements vscode.TreeDataProvider<InboxNode> {
   constructor(
     private readonly github: GitHubClient,
     private readonly repositories: () => Promise<string[]>,
+    /** Whether the Reviewer stopped watching a repository that would otherwise be listed. */
+    private readonly anyStopped: () => Promise<boolean>,
     private readonly localClones: () => Promise<LocalClone[]>,
     private readonly avatars: Avatars,
     /** The head commit the last Brief for a local Change's conversation covered. */
@@ -343,7 +345,10 @@ export class InboxTree implements vscode.TreeDataProvider<InboxNode> {
 
   private async fetch(repositories: string[]): Promise<InboxLoad> {
     if (repositories.length === 0)
-      return { nodes: [], welcome: "noRepositories" };
+      return {
+        nodes: [],
+        welcome: (await this.anyStopped()) ? "allStopped" : "noRepositories",
+      };
     const localBranches = this.loadLocalBranches();
     try {
       const inbox = await this.github.inbox(repositories);
@@ -560,7 +565,7 @@ function pullRequestGroup(
   };
 }
 
-export type Welcome = "signedOut" | "noRepositories" | "none";
+export type Welcome = "signedOut" | "noRepositories" | "allStopped" | "none";
 
 /** Which welcome message the empty Inbox view shows (see package.json). */
 function showWelcome(welcome: Welcome): Thenable<unknown> {

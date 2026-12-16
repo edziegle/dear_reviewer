@@ -73,8 +73,8 @@ The Assistant's account of how a Change's code runs, in order, as a numbered out
 _Avoid_: Tour, trace (the swimlanes trace a run by the language server's calls; the walkthrough is the Assistant's account of them), data flow
 
 **Inbox**:
-The list of Changes waiting for the Reviewer: open pull requests that await their review, that they authored or reviewed, or whose Team request a teammate's review answered. It spans the repositories they have open in VSCodium, have opened before, or listed, plus local branches ahead of main. The Dashboard shows it.
-_Avoid_: Queue
+The list of Changes waiting for the Reviewer: open pull requests that await their review, that they authored or reviewed, or whose Team request a teammate's review answered. It spans the repositories they have open in VSCodium, have opened before, added or listed, apart from those they stopped watching, plus local branches ahead of main. The Dashboard shows it, and Manage Repositories lists its repositories.
+_Avoid_: Queue; "ignored" for a repository, which is stopped
 
 **Ignored**:
 A pull request awaiting the Reviewer's review that they have set aside, so it stops asking for their attention. It leaves Waiting on you, or Dependency updates, and that list's count, and is kept in a collapsed list under them until they restore it, which puts it back in the list it came from. Only on their machine: GitHub isn't told, and the review request stays there.

@@ -94,19 +94,14 @@
         "icon": "$(refresh)"
       },
       {
-        "command": "dearReviewer.addRepository",
-        "title": "Add Repository…",
+        "command": "dearReviewer.manageRepositories",
+        "title": "Manage Repositories…",
         "category": "Dear Reviewer",
-        "icon": "$(add)"
+        "icon": "$(repo)"
       },
       {
         "command": "dearReviewer.locateClone",
         "title": "Locate Clone…",
-        "category": "Dear Reviewer"
-      },
-      {
-        "command": "dearReviewer.forgetRepository",
-        "title": "Forget Repository…",
         "category": "Dear Reviewer"
       },
       {
@@ -545,14 +540,9 @@
           "group": "navigation@2"
         },
         {
-          "command": "dearReviewer.addRepository",
+          "command": "dearReviewer.manageRepositories",
           "when": "view == dearReviewer.dashboard",
           "group": "navigation@1"
-        },
-        {
-          "command": "dearReviewer.forgetRepository",
-          "when": "view == dearReviewer.dashboard",
-          "group": "repositories@1"
         },
         {
           "command": "dearReviewer.openSetup",
@@ -1117,7 +1107,7 @@
           {
             "id": "repositories",
             "title": "Open your repositories",
-            "description": "Every folder you have open that is a clone of a GitHub repository adds that repository to the Dashboard, with the folder as its clone, and Dear Reviewer remembers it. Add a clone you don't have open, or forget one, from the Dashboard's toolbar.\n[Add Repository](command:dearReviewer.addRepository)",
+            "description": "Every folder you have open that is a clone of a GitHub repository adds that repository to the Dashboard, with the folder as its clone, and Dear Reviewer remembers it. Add a clone you don't have open, or a repository by name, and stop watching one, in Manage Repositories in the Dashboard's toolbar.\n[Manage Repositories](command:dearReviewer.manageRepositories)",
             "media": {
               "image": {
                 "dark": "media/walkthrough/repos-dark.png",
@@ -1125,7 +1115,7 @@
                 "hc": "media/walkthrough/repos-dark.png",
                 "hcLight": "media/walkthrough/repos-light.png"
               },
-              "altText": "The Dashboard with no repository yet, offering Add Repository…, Open Folder… and the Repositories setting"
+              "altText": "The Dashboard with no repository yet, offering Manage Repositories…, Open Folder… and the Repositories setting"
             },
             "completionEvents": [
               "onContext:dearReviewer.hasRepositories"

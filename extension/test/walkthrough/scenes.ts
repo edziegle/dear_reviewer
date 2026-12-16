@@ -222,9 +222,9 @@ export const scenes: Scene[] = [
     open: () =>
       dashboard({
         setup: {
-          text: "The Dashboard lists pull requests from the GitHub repositories you have open in your windows. Open a clone of one, or add a clone from elsewhere on this machine.",
+          text: "The Dashboard lists pull requests from the GitHub repositories you have open in your windows. Open a clone of one, or add one from a folder elsewhere or by name.",
           actions: [
-            { id: "addRepository", label: "Add Repository…" },
+            { id: "manageRepositories", label: "Manage Repositories…" },
             { id: "openFolder", label: "Open Folder…" },
             { id: "openSetting", label: "Repositories Setting" },
           ],

@@ -40,6 +40,11 @@ import { openChoices } from "./openChoices";
 import { Lifecycle } from "./lifecycle";
 import { LocalPendingReviews } from "./localReviews";
 import { LocalClone, Repositories } from "./repositories";
+import {
+  ManageRequest,
+  ManageRepositories,
+  ownFolders,
+} from "./manageRepositories";
 import { ReviewWindow } from "./reviewWindow";
 import { GitHubPendingReviews, PendingReviewsBySource } from "./pendingReview";
 import { ReviewComments } from "./reviewComments";
@@ -248,6 +253,7 @@ export function activate(context: vscode.ExtensionContext) {
   const inbox = new InboxTree(
     github,
     () => repositories.inboxRepositories(),
+    () => repositories.anyStopped(),
     () => repositories.inboxClones(),
     avatars,
     (conversation) => localReviews.lastBriefed(conversation),
@@ -1203,75 +1209,9 @@ export function activate(context: vscode.ExtensionContext) {
     return (await answer) === again ? locateClone(repository) : undefined;
   }
 
-  /** Adds the GitHub repository of a folder to the Inbox, remembering the folder as its clone. */
-  async function addRepository(folder?: string): Promise<string | undefined> {
-    const chosen = folder ?? (await pickRepositoryFolder());
-    if (!chosen) return;
-    const result = await repositories.rememberFolder(chosen);
-    if ("repository" in result) {
-      void vscode.window.showInformationMessage(
-        `Added ${result.repository} to the Dashboard, with its clone at ${chosen}.`
-      );
-      return result.repository;
-    }
-    const again = "Choose Another Folder…";
-    const answer = vscode.window.showErrorMessage(result.problem, again);
-    if (folder !== undefined) return;
-    return (await answer) === again ? addRepository() : undefined;
-  }
-
-  async function pickRepositoryFolder(): Promise<string | undefined> {
-    const browse = "Browse…";
-    const folders = (vscode.workspace.workspaceFolders ?? []).filter(
-      (f) =>
-        f.uri.scheme === "file" &&
-        !f.uri.fsPath.startsWith(context.globalStorageUri.fsPath + path.sep)
-    );
-    if (folders.length > 0) {
-      const picked = await vscode.window.showQuickPick<vscode.QuickPickItem>(
-        [
-          ...folders.map((f) => ({ label: f.name, description: f.uri.fsPath })),
-          { label: browse },
-        ],
-        { title: "Add Repository: a clone of a GitHub repository" }
-      );
-      if (!picked) return;
-      if (picked.label !== browse) return picked.description;
-    }
-    return (
-      await vscode.window.showOpenDialog({
-        title: "Add Repository: a clone of a GitHub repository",
-        canSelectFolders: true,
-        canSelectFiles: false,
-        openLabel: "Add to Dashboard",
-      })
-    )?.[0]?.fsPath;
-  }
-
-  async function forgetRepository(repository?: string): Promise<void> {
-    if (!repository) {
-      const remembered = repositories.remembered();
-      if (remembered.length === 0) {
-        void vscode.window.showInformationMessage(
-          "Dear Reviewer hasn't remembered any repositories. Those in the Repositories setting are removed there."
-        );
-        return;
-      }
-      const picked = await vscode.window.showQuickPick(
-        remembered.map((r) => ({
-          label: r.repository,
-          description: r.clone,
-          detail: repositories.isOpenHere(r.repository)
-            ? "Open in this window, so it is remembered again when the window's folders change."
-            : undefined,
-        })),
-        { title: "Forget Repository" }
-      );
-      repository = picked?.label;
-      if (!repository) return;
-    }
-    repositories.forget(repository);
-  }
+  const manageRepositories = new ManageRepositories(repositories, () =>
+    ownFolders(context.globalStorageUri.fsPath)
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
@@ -1279,7 +1219,7 @@ export function activate(context: vscode.ExtensionContext) {
       async (request?: ChangeRequest) => {
         request ??= await askForChange(
           context.globalStorageUri.fsPath,
-          repositories.remembered()
+          repositories.rememberedClones()
         );
         if (!request) return;
         const { repository, base, head } = request;
@@ -1986,16 +1926,12 @@ export function activate(context: vscode.ExtensionContext) {
       }
     ),
     vscode.commands.registerCommand(
-      "dearReviewer.addRepository",
-      (folder?: string) => addRepository(folder)
+      "dearReviewer.manageRepositories",
+      (request?: ManageRequest) => manageRepositories.run(request)
     ),
     vscode.commands.registerCommand(
       "dearReviewer.locateClone",
       (repository?: string, folder?: string) => locateClone(repository, folder)
-    ),
-    vscode.commands.registerCommand(
-      "dearReviewer.forgetRepository",
-      (repository?: string) => forgetRepository(repository)
     ),
     vscode.commands.registerCommand("dearReviewer.openSetup", () =>
       vscode.commands.executeCommand(

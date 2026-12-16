@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/edziegle/dear_reviewer/compare/v0.12.0...v0.13.0) (2026-12-16)
+
+
+### Features
+
+* **dashboard:** manage repositories in one quick pick ([edd7bfc](https://github.com/edziegle/dear_reviewer/commit/edd7bfc7589717b017c9f36fe687bf96bbbe1f36)), closes [#253](https://github.com/edziegle/dear_reviewer/issues/253)
+
 ## [0.12.0](https://github.com/edziegle/dear_reviewer/compare/v0.11.1...v0.12.0) (2026-12-13)
 
 

@@ -1301,23 +1301,23 @@
     ]
   },
   "devDependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
     "@tree-sitter-grammars/tree-sitter-yaml": "0.7.1",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/sanitize-html": "^2.16.2",
     "@types/vscode": "~1.134.0",
-    "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "fantasticon": "^4.1.0",
-    "marked": "^18.4.0",
+    "marked": "^18.4.2",
     "mocha": "^12.0.3",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "tree-sitter-bash": "0.25.1",
     "tree-sitter-c": "0.24.1",
-    "tree-sitter-c-sharp": "0.24.0",
+    "tree-sitter-c-sharp": "0.25.0",
     "tree-sitter-cpp": "0.23.4",
     "tree-sitter-css": "0.25.0",
     "tree-sitter-go": "0.25.0",
@@ -1329,10 +1329,10 @@
     "tree-sitter-rust": "0.24.0",
     "tree-sitter-typescript": "0.23.2",
     "typescript": "^7.0.2",
-    "web-tree-sitter": "0.27.2"
+    "web-tree-sitter": "0.27.3"
   },
   "dependencies": {
-    "markdown-it": "^15.0.3",
-    "sanitize-html": "^2.18.2"
+    "markdown-it": "^15.1.0",
+    "sanitize-html": "^2.19.0"
   }
 }
